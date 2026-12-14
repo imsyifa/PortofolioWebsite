@@ -168,6 +168,45 @@ p.lead{font-size:18px;line-height:1.7}
 .leaf path:first-child{stroke:var(--k);stroke-width:3}
 footer{background:var(--k);color:var(--y);font-family:'Space Mono',monospace;border-top:5px solid var(--k)}
 @media(max-width:900px){.photo,.photo:has(img){box-shadow:7px 7px 0 var(--k)}.topbar span:last-child{display:none}.cover h1{text-shadow:4px 4px 0 var(--g)}}
+
+/* ===== foto menyesuaikan ukuran aslinya (tidak dipotong) ===== */
+.photo:has(img){aspect-ratio:auto;width:fit-content;max-width:100%;max-height:none;padding:0;display:block;line-height:0;background:var(--k)}
+.photo img{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:68vh;object-fit:contain}
+/* ===== cover: tidak menabrak topbar & daun ===== */
+.slide.cover{padding-top:140px}
+.cover h1{font-size:clamp(44px,6.2vw,84px);margin:16px 0}
+.cover .role{font-size:24px}
+.cover .leaf{left:auto!important;right:3%!important;bottom:3%!important;width:100px!important}
+.cover .wrap{position:relative;z-index:1}
+
+/* ===== RESPONSIF HP ===== */
+@media(max-width:900px){
+.slide{min-height:100svh}
+.slide.cover{padding-top:110px}
+.cover .wrap{gap:30px}
+.cover .photo{order:-1;max-width:260px;margin:0 auto}
+.cover h1{font-size:clamp(38px,11vw,64px)}
+.cover .role{font-size:20px;padding:5px 14px}
+.cover .inst{font-size:15px}
+.cover .leaf{width:64px!important;bottom:2%!important}
+.topbar span{font-size:10px;padding:4px 9px;box-shadow:3px 3px 0 var(--k)}
+.slide:not(.cover) h2{box-shadow:6px 6px 0 var(--k);padding:4px 14px;font-size:clamp(24px,7vw,34px)}
+.sub{font-size:15px;margin-bottom:22px}
+.sk .card{flex-direction:row;align-items:center;padding:18px}
+.card,.slide:nth-of-type(even) .card{box-shadow:5px 5px 0 var(--k)}
+.tl .it{min-height:0;padding:18px}
+.pj .card,.ct,#pillars .pill{padding:18px}
+.ct b{font-size:16px}
+.cta{padding:12px 22px;font-size:14px}
+}
+@media(max-width:480px){
+.slide{padding:92px 18px 48px}
+.slide.cover{padding-top:104px}
+p.lead{font-size:16.5px}
+.photo,.photo:has(img){border-width:4px;box-shadow:6px 6px 0 var(--k)}
+.cover .photo{max-width:230px}
+.leaf{display:none}
+}
 @media(prefers-reduced-motion:reduce){.rv,.leaf,.tl::before{animation:none!important;transition:none!important;opacity:1!important;transform:none!important;clip-path:none!important}}
 </style>
 </head>
@@ -322,11 +361,16 @@ const dots=document.getElementById('dots');
 dots.innerHTML=slides.map(s=>`<a href="#${s.id}" data-t="${s.dataset.t}" aria-label="${s.dataset.t}"></a>`).join('');
 const da=[...dots.children];
 const io=new IntersectionObserver(es=>es.forEach(e=>{
-  if(e.isIntersecting){e.target.classList.add('in');setTimeout(()=>e.target.classList.add('done'),1800);da.forEach((d,i)=>d.classList.toggle('on',slides[i]===e.target))}
-}),{threshold:.35});
+  if(e.isIntersecting){e.target.classList.add('in');setTimeout(()=>e.target.classList.add('done'),1800);io.unobserve(e.target)}
+}),{threshold:0,rootMargin:'0px 0px -18% 0px'});
 slides.forEach(s=>io.observe(s));
 const bar=document.getElementById('bar');
-addEventListener('scroll',()=>{bar.style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'},{passive:true});
+function onScroll(){
+  bar.style.width=(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100)+'%';
+  let cur=0;slides.forEach((s,i)=>{if(s.getBoundingClientRect().top<=innerHeight*.4)cur=i});
+  da.forEach((d,i)=>d.classList.toggle('on',i===cur));
+}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);onScroll();
 addEventListener('keydown',e=>{
   const cur=Math.max(0,da.findIndex(d=>d.classList.contains('on')));
   if(['ArrowDown','PageDown'].includes(e.key)&&slides[cur+1]){e.preventDefault();slides[cur+1].scrollIntoView()}
